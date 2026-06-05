@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 import { HistoryList } from "./components/HistoryList";
 import { MessageForm } from "./components/MessageForm";
@@ -11,25 +11,55 @@ import "./App.css";
 
 function App() {
   const { address, chainId } = useAccount();
-  const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
+  const { switchChainAsync, isPending: isSwitchingChain } = useSwitchChain();
   const lastAutoSwitchAttemptRef = useRef<number | null>(null);
+  const [networkHint, setNetworkHint] = useState("");
   const isCorrectChain = chainId === appChain.id;
 
   const post = usePostMessage();
   const logs = useGuestbookLogs();
 
   useEffect(() => {
+    const trySwitch = async () => {
+      if (!switchChainAsync) {
+        return;
+      }
+
+      try {
+        await switchChainAsync({ chainId: appChain.id });
+        setNetworkHint("");
+      } catch (error) {
+        const details = String((error as { message?: string })?.message || error || "");
+
+        if (details.includes("same RPC endpoint") && details.includes("0x13b2")) {
+          setNetworkHint(
+            "MetaMask already has Arc (5042) using this RPC URL. Remove that network or update its RPC, then reconnect so Arc Testnet (5042002) can be added."
+          );
+          return;
+        }
+
+        if (details.includes("Unrecognized chain ID") || details.includes("4902")) {
+          setNetworkHint("Please approve Arc Testnet when MetaMask asks to add the network.");
+          return;
+        }
+
+        setNetworkHint("Unable to switch network automatically. Please switch to Arc Testnet (5042002) manually.");
+      }
+    };
+
     if (!address || !chainId) {
       lastAutoSwitchAttemptRef.current = null;
+      setNetworkHint("");
       return;
     }
 
     if (chainId === appChain.id) {
       lastAutoSwitchAttemptRef.current = null;
+      setNetworkHint("");
       return;
     }
 
-    if (!switchChain || isSwitchingChain) {
+    if (!switchChainAsync || isSwitchingChain) {
       return;
     }
 
@@ -39,8 +69,8 @@ function App() {
     }
 
     lastAutoSwitchAttemptRef.current = chainId;
-    void switchChain({ chainId: appChain.id });
-  }, [address, chainId, isSwitchingChain, switchChain]);
+    void trySwitch();
+  }, [address, chainId, isSwitchingChain, switchChainAsync]);
 
   return (
     <main className="page">
@@ -53,7 +83,7 @@ function App() {
       </header>
 
       <section className="grid">
-        <WalletPanel />
+        <WalletPanel networkHint={networkHint} />
 
         <MessageForm
           connectedAddress={address}

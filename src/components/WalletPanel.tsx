@@ -2,7 +2,11 @@ import { appChain } from "../lib/chain";
 import { shortenAddress } from "../lib/format";
 import { useAccount, useChainId, useConnect, useDisconnect } from "wagmi";
 
-export function WalletPanel() {
+type WalletPanelProps = {
+  networkHint?: string;
+};
+
+export function WalletPanel({ networkHint }: WalletPanelProps) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { connect, connectors, isPending } = useConnect();
@@ -33,6 +37,7 @@ export function WalletPanel() {
           {wrongNetwork && (
             <p className="status error">Please switch your wallet to Arc Testnet.</p>
           )}
+          {wrongNetwork && !!networkHint && <p className="status info">{networkHint}</p>}
           <button type="button" className="button ghost" onClick={() => disconnect()}>
             Disconnect
           </button>
