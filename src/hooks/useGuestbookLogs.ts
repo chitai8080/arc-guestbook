@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { GetLogsReturnType } from "viem";
 import { usePublicClient } from "wagmi";
 import { appEnv, hasContractAddress } from "../lib/env";
 import { guestbookAddress, messagePostedEvent } from "../lib/contract";
@@ -25,7 +26,7 @@ export function useGuestbookLogs() {
       const startBlock =
         appEnv.contractDeployBlock > 0n ? appEnv.contractDeployBlock : latestBlock - CHUNK_SIZE;
 
-      type LogItem = Awaited<ReturnType<typeof publicClient.getLogs>>[number];
+      type LogItem = GetLogsReturnType<typeof messagePostedEvent>[number];
       const logs: LogItem[] = [];
       for (let from = startBlock; from <= latestBlock; from += CHUNK_SIZE + 1n) {
         const to = from + CHUNK_SIZE > latestBlock ? latestBlock : from + CHUNK_SIZE;
