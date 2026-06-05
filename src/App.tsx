@@ -1,4 +1,5 @@
-import { useAccount } from "wagmi";
+import { useEffect, useRef } from "react";
+import { useAccount, useSwitchChain } from "wagmi";
 import { HistoryList } from "./components/HistoryList";
 import { MessageForm } from "./components/MessageForm";
 import { WalletPanel } from "./components/WalletPanel";
@@ -10,10 +11,36 @@ import "./App.css";
 
 function App() {
   const { address, chainId } = useAccount();
-  const isCorrectChain = !chainId || chainId === appChain.id;
+  const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
+  const lastAutoSwitchAttemptRef = useRef<number | null>(null);
+  const isCorrectChain = chainId === appChain.id;
 
   const post = usePostMessage();
   const logs = useGuestbookLogs();
+
+  useEffect(() => {
+    if (!address || !chainId) {
+      lastAutoSwitchAttemptRef.current = null;
+      return;
+    }
+
+    if (chainId === appChain.id) {
+      lastAutoSwitchAttemptRef.current = null;
+      return;
+    }
+
+    if (!switchChain || isSwitchingChain) {
+      return;
+    }
+
+    // Avoid repeated auto-switch prompts for the same wrong chain.
+    if (lastAutoSwitchAttemptRef.current === chainId) {
+      return;
+    }
+
+    lastAutoSwitchAttemptRef.current = chainId;
+    void switchChain({ chainId: appChain.id });
+  }, [address, chainId, isSwitchingChain, switchChain]);
 
   return (
     <main className="page">
