@@ -20,12 +20,23 @@ export function useGuestbookLogs() {
       setIsLoading(true);
       setError("");
 
-      const logs = await publicClient.getLogs({
-        address: guestbookAddress,
-        event: messagePostedEvent,
-        fromBlock: appEnv.contractDeployBlock,
-        toBlock: "latest",
-      });
+      const CHUNK_SIZE = 9_999n;
+      const latestBlock = await publicClient.getBlockNumber();
+      const startBlock =
+        appEnv.contractDeployBlock > 0n ? appEnv.contractDeployBlock : latestBlock - CHUNK_SIZE;
+
+      type LogItem = Awaited<ReturnType<typeof publicClient.getLogs>>[number];
+      const logs: LogItem[] = [];
+      for (let from = startBlock; from <= latestBlock; from += CHUNK_SIZE + 1n) {
+        const to = from + CHUNK_SIZE > latestBlock ? latestBlock : from + CHUNK_SIZE;
+        const chunk = await publicClient.getLogs({
+          address: guestbookAddress,
+          event: messagePostedEvent,
+          fromBlock: from,
+          toBlock: to,
+        });
+        logs.push(...chunk);
+      }
 
       const mapped: GuestbookEntry[] = logs
         .map((log) => ({
