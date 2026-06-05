@@ -1,0 +1,42 @@
+:root {
+  --bg-1: #f7fbff;
+  --bg-2: #f4efe7;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-stroke: rgba(8, 43, 63, 0.14);
+  --text: #132232;
+  --muted: #4d6275;
+  --brand: #0369a1;
+  --brand-soft: #e0f2fe;
+  --success: #0f9d58;
+  --error: #c62828;
+  --shadow: 0 16px 38px rgba(15, 23, 42, 0.1);
+
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--text);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 10%, #d6ecff 0%, transparent 30%),
+    radial-gradient(circle at 82% 18%, #ffe7c7 0%, transparent 27%),
+    linear-gradient(140deg, var(--bg-1), var(--bg-2));
+  color: var(--text);
+}
